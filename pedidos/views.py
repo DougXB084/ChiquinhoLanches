@@ -1,7 +1,10 @@
+from datetime import timedelta
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Sum
-from django.http import Http404, JsonResponse
+from django.core.paginator import Paginator
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -10,7 +13,8 @@ from django.views.decorators.http import require_POST
 from core.models import ItemCarrinho, Pedido, Produto
 from core.permissions import eh_funcionario, funcionario_required
 
-from . import services
+from . import exportacao, relatorios, services
+from .forms import FiltroHistoricoForm, FiltroRelatorioForm
 
 
 def _voltar_para(request, padrao):
@@ -311,3 +315,99 @@ def painel_cancelar(request, pk):
             "e o aviso de que o reembolso foi feito.",
         )
     return redirect("pedidos:painel")
+
+
+# ----------------------------------------- Histórico e relatórios (cantina)
+
+@funcionario_required
+def historico(request):
+    hoje = timezone.localdate()
+
+    # Sem o parâmetro "dia" mostramos o dia de hoje; "?dia=" (vazio) mostra todos os dias.
+    dados = request.GET.copy()
+    if "dia" not in dados:
+        dados["dia"] = hoje.isoformat()
+    form = FiltroHistoricoForm(dados)
+
+    if form.is_valid():
+        pedidos = relatorios.filtrar_historico(form.cleaned_data)
+        dia = form.cleaned_data["dia"]
+    else:
+        pedidos = Pedido.objects.none()
+        dia = None
+    resumo = relatorios.resumir_historico(pedidos)
+
+    pagina = Paginator(pedidos, 20).get_page(request.GET.get("page"))
+    sem_pagina = request.GET.copy()
+    sem_pagina.pop("page", None)
+
+    if dia == hoje:
+        titulo_periodo = f"Pedidos de hoje ({hoje:%d/%m/%Y})"
+    elif dia:
+        titulo_periodo = f"Pedidos de {dia:%d/%m/%Y}"
+    else:
+        titulo_periodo = "Pedidos de todos os dias"
+
+    return render(
+        request,
+        "pedidos/historico.html",
+        {
+            "form": form,
+            "pagina": pagina,
+            "resumo": resumo,
+            "titulo_periodo": titulo_periodo,
+            "querystring": sem_pagina.urlencode(),
+        },
+    )
+
+
+def _atalhos_periodo(hoje):
+    return [
+        ("Hoje", hoje, hoje),
+        ("Últimos 7 dias", hoje - timedelta(days=6), hoje),
+        ("Este mês", hoje.replace(day=1), hoje),
+    ]
+
+
+@funcionario_required
+def relatorio(request):
+    hoje = timezone.localdate()
+    relatorio_gerado = None
+
+    if "inicio" in request.GET or "fim" in request.GET:
+        form = FiltroRelatorioForm(request.GET)
+        if form.is_valid():
+            relatorio_gerado = relatorios.gerar_relatorio(
+                form.cleaned_data["inicio"], form.cleaned_data["fim"], hoje
+            )
+    else:
+        form = FiltroRelatorioForm(initial={"inicio": hoje.replace(day=1), "fim": hoje})
+
+    return render(
+        request,
+        "pedidos/relatorio.html",
+        {
+            "form": form,
+            "relatorio": relatorio_gerado,
+            "atalhos": [
+                {"rotulo": r, "inicio": i.isoformat(), "fim": f.isoformat()}
+                for r, i, f in _atalhos_periodo(hoje)
+            ],
+        },
+    )
+
+
+@funcionario_required
+def relatorio_exportar(request):
+    form = FiltroRelatorioForm(request.GET)
+    if not form.is_valid():
+        messages.error(request, "Escolha um período válido para baixar o relatório.")
+        return redirect("pedidos:relatorio")
+
+    inicio, fim = form.cleaned_data["inicio"], form.cleaned_data["fim"]
+    arquivo = exportacao.gerar_xlsm(relatorios.gerar_relatorio(inicio, fim))
+    resposta = HttpResponse(arquivo, content_type=exportacao.MIME_XLSM)
+    resposta["Content-Disposition"] = (
+        f'attachment; filename="relatorio_{inicio:%Y-%m-%d}_a_{fim:%Y-%m-%d}.xlsm"'
+    )
+    return resposta
