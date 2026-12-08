@@ -10,7 +10,8 @@
             <p class="muted">Pedidos em andamento, do mais antigo para o mais novo.</p>
         </div>
         <div class="acoes-topo">
-            <a href="{% url 'usuarios:cadastro_funcionario' %}" class="btn btn-secondary">Cadastrar funcionário</a>
+            <a href="{% url 'pedidos:historico' %}" class="btn btn-secondary">Histórico de pedidos</a>
+            <a href="{% url 'pedidos:relatorio' %}" class="btn btn-secondary">Relatórios</a>
             <a href="{% url 'produtos:gerenciar' %}" class="btn">Itens do cardápio</a>
         </div>
     </div>
