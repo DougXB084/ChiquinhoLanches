@@ -15,8 +15,7 @@
         {% if usuario_funcionario %}
             <a href="{% url 'pedidos:painel' %}" {% if request.resolver_match.view_name == 'pedidos:painel' or request.resolver_match.view_name == 'pedidos:status' %}aria-current="page"{% endif %}>Painel</a>
             <a href="{% url 'produtos:gerenciar' %}" {% if request.resolver_match.url_name == 'gerenciar' or request.resolver_match.url_name == 'criar' or request.resolver_match.url_name == 'editar' %}aria-current="page"{% endif %}>Itens do cardápio</a>
-            <a href="{% url 'pedidos:historico' %}" {% if request.resolver_match.url_name == 'historico' %}aria-current="page"{% endif %}>Histórico</a>
-            <a href="{% url 'pedidos:relatorio' %}" {% if request.resolver_match.url_name == 'relatorio' %}aria-current="page"{% endif %}>Relatórios</a>
+            <a href="{% url 'usuarios:cadastro_funcionario' %}" {% if request.resolver_match.url_name == 'cadastro_funcionario' %}aria-current="page"{% endif %}>Novo funcionário</a>
         {% else %}
             <a href="{% url 'core:home' %}" {% if request.resolver_match.view_name == 'core:home' %}aria-current="page"{% endif %}>Início</a>
             <a href="{% url 'produtos:cardapio' %}" {% if request.resolver_match.url_name == 'cardapio' or request.resolver_match.url_name == 'detalhe' %}aria-current="page"{% endif %}>Cardápio</a>

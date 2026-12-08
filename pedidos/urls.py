@@ -22,9 +22,4 @@ urlpatterns = [
     path('painel/', views.painel, name='painel'),
     path('painel/pedido/<int:pk>/avancar/', views.painel_avancar, name='painel_avancar'),
     path('painel/pedido/<int:pk>/cancelar/', views.painel_cancelar, name='painel_cancelar'),
-
-    # Histórico e relatórios (cantina)
-    path('painel/historico/', views.historico, name='historico'),
-    path('painel/relatorios/', views.relatorio, name='relatorio'),
-    path('painel/relatorios/exportar/', views.relatorio_exportar, name='relatorio_exportar'),
 ]

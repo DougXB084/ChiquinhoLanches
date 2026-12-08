@@ -46,8 +46,6 @@ Sistema web de **cantina infantil/escolar** desenvolvido em **Django**. Permite 
 - Cancelar pedidos com **justificativa obrigatória** (o pedido é marcado como reembolsado).
 - Cadastrar, editar e remover produtos do cardápio (com categoria, estoque, ingredientes e imagem).
 - Cadastrar outros funcionários.
-- Consultar o **histórico de pedidos** (por padrão, os do dia; todos os status, com itens e dados do aluno), filtrando por **dia, valor e nome ou matrícula do aluno** (e por situação).
-- Gerar **relatórios por período** (data inicial e final): ganhos totais, média de ganhos por dia e item mais pedido, com opção de **baixar em Excel (.xlsm)**.
 
 ---
 
@@ -92,10 +90,7 @@ ChiquinhoLanches/
 ├── usuarios/                # Login, cadastro, perfil e cadastro de funcionários
 ├── produtos/                # Cardápio, detalhes e gerenciamento de produtos
 ├── pedidos/                 # Carrinho, pedidos, status e painel da cantina
-│   ├── services.py          # Regras: finalizar e cancelar pedido
-│   ├── forms.py             # Filtros do histórico e do relatório
-│   ├── relatorios.py        # Consultas: histórico filtrado e cálculo do relatório
-│   └── exportacao.py        # Geração do arquivo Excel (.xlsm)
+│   └── services.py          # Regras: finalizar e cancelar pedido
 ├── templates/               # base.html, fragments (header/footer) e partials
 ├── static/                  # css/style.css, js/script.js, img/logo.png
 ├── media/                   # Imagens enviadas dos produtos
@@ -161,9 +156,6 @@ Todas as rotas ficam na raiz do site.
 | Painel | `/painel/` | Painel de pedidos | Funcionário |
 | | `/painel/pedido/<id>/avancar/` | Avançar status | Funcionário |
 | | `/painel/pedido/<id>/cancelar/` | Cancelar com justificativa | Funcionário |
-| | `/painel/historico/` | Histórico de pedidos com filtros (`dia`, `aluno`, `valor_min`, `valor_max`, `status`) | Funcionário |
-| | `/painel/relatorios/` | Relatório do período (`inicio` e `fim`) | Funcionário |
-| | `/painel/relatorios/exportar/` | Baixar o relatório em Excel (.xlsm) | Funcionário |
 | Admin | `/admin/` | Django Admin | Superusuário/staff |
 
 ---
@@ -178,8 +170,6 @@ Todas as rotas ficam na raiz do site.
 - **Cancelamento pela cantina:** exige justificativa (mínimo de 5 caracteres), é exibida ao aluno e marca o pedido como **reembolsado**.
 - **Devolução ao estoque:** ao cancelar um pedido, as quantidades voltam ao estoque (inclusive quando o cancelamento é feito pelo admin).
 - **Histórico preservado:** produto que já aparece em pedidos não é apagado; é **desativado** e sai do cardápio.
-- **Histórico:** sem filtro de dia mostra os pedidos de hoje; com `?dia=` vazio mostra todos os dias. Inclui pedidos de qualquer situação (concluídos, cancelados e em andamento), 20 por página.
-- **Relatórios:** *ganhos* somam apenas pedidos **entregues** (cancelados e em andamento não entram), pelo dia em que o pedido foi feito, com as duas datas incluídas. A *média por dia* é ganhos ÷ dias do período (dias que ainda não chegaram não contam). O *item mais pedido* é o de maior quantidade de unidades nos pedidos entregues (em empate, mostra todos) e continua valendo mesmo que o produto tenha saído do cardápio.
 - **Cadastro:** matrícula de 3 a 20 caracteres (letras, números, ponto, traço ou sublinhado), CPF validado pelos dígitos verificadores, e-mail e matrícula únicos, senha de no mínimo 8 caracteres.
 
 ---
@@ -247,7 +237,7 @@ Cria as categorias **Lanches**, **Salgados**, **Bebidas** e **Doces** (por exemp
 
 ## 🧪 Testes
 
-O projeto possui uma suíte de testes automatizados em `core/tests.py`, cobrindo models, páginas públicas, usuários, área da cantina, carrinho, pedidos, painel, histórico e relatórios (incluindo o arquivo Excel).
+O projeto possui uma suíte de testes automatizados em `core/tests.py`, cobrindo models, páginas públicas, usuários, área da cantina, carrinho, pedidos e painel.
 
 ```bash
 python manage.py test
@@ -265,7 +255,6 @@ Resumo dos requisitos documentados (detalhes no documento de requisitos):
 | Carrinho e pedidos | RF09 a RF16 | Adicionar ao carrinho, limite de estoque, consultar e alterar itens, finalizar com validação de estoque, registro de preços e observação |
 | Acompanhamento e cancelamento | RF17 a RF23 | Lista de pedidos, status e histórico, cancelamento pelo aluno e pela cantina, justificativa, reembolso e devolução ao estoque |
 | Operações da cantina | RF24 a RF31 | Painel de pedidos, resumo do dia, avanço de status, CRUD de produtos, cadastro de funcionários e restrição por permissão |
-| Histórico e relatórios | (a numerar no documento) | Histórico de pedidos com filtros por dia, valor e aluno; relatório por período com ganhos, média por dia e item mais pedido; exportação em Excel |
 
 ### Diagrama de casos de uso
 
