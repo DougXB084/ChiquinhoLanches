@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}Relatórios — Chiquinho Lanches{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="pagina-topo">
+        <div>
+            <h1>Relatórios</h1>
+            <p class="muted">Escolha o período para ver ganhos, média por dia e o item mais pedido.</p>
+        </div>
+        <div class="acoes-topo">
+            <a href="{% url 'pedidos:painel' %}" class="btn btn-secondary">Painel</a>
+            <a href="{% url 'pedidos:historico' %}" class="btn btn-secondary">Histórico</a>
+        </div>
+    </div>
+
+    <form method="get" class="card filtros" aria-label="Período do relatório">
+        <div class="filtros-grid filtros-periodo">
+            {% include "partials/_campo.html" with campo=form.inicio %}
+            {% include "partials/_campo.html" with campo=form.fim %}
+        </div>
+        <div class="acoes-form">
+            <button type="submit" class="btn">Gerar relatório</button>
+            {% for atalho in atalhos %}
+            <a href="?inicio={{ atalho.inicio }}&fim={{ atalho.fim }}" class="btn btn-secondary">{{ atalho.rotulo }}</a>
+            {% endfor %}
+        </div>
+    </form>
+
+    {% if relatorio %}
+    <section class="relatorio" aria-labelledby="titulo-relatorio">
+        <h2 id="titulo-relatorio">
+            {% if relatorio.inicio == relatorio.fim %}Relatório do dia {{ relatorio.inicio|date:"d/m/Y" }}
+            {% else %}Relatório do dia {{ relatorio.inicio|date:"d/m/Y" }} a {{ relatorio.fim|date:"d/m/Y" }}{% endif %}
+        </h2>
+
+        <div class="relatorio-destaques">
+            <div class="card destaque">
+                <span class="muted">Ganhos totais</span>
+                <strong>R$ {{ relatorio.ganhos_totais|floatformat:"2g" }}</strong>
+            </div>
+            <div class="card destaque">
+                <span class="muted">Média de ganhos por dia</span>
+                <strong>R$ {{ relatorio.media_por_dia|floatformat:"2g" }}</strong>
+                <small class="muted">{{ relatorio.dias_periodo }} dia{{ relatorio.dias_periodo|pluralize }} no período</small>
+            </div>
+            <div class="card destaque">
+                <span class="muted">Item mais pedido</span>
+                {% if relatorio.ranking %}
+                <strong>{{ relatorio.nome_item_mais_pedido }}</strong>
+                <small class="muted">{{ relatorio.quantidade_item_mais_pedido }} unidade{{ relatorio.quantidade_item_mais_pedido|pluralize }}{% if relatorio.itens_mais_pedidos|length > 1 %} cada (empate){% endif %}</small>
+                {% else %}
+                <strong class="destaque-vazio">Nenhum pedido entregue</strong>
+                {% endif %}
+            </div>
+        </div>
+
+        <p class="relatorio-nota muted">
+            Ganhos consideram só os pedidos <strong>entregues</strong>; cancelados e em andamento não entram.
+            {% if relatorio.periodo_limitado_a_hoje %}A média não conta dias que ainda não chegaram.{% endif %}
+        </p>
+
+        <div class="resumo-painel">
+            <div class="card numero-card"><strong>{{ relatorio.pedidos_entregues }}</strong><span class="muted">pedidos entregues</span></div>
+            <div class="card numero-card"><strong>{{ relatorio.pedidos_cancelados }}</strong><span class="muted">cancelados</span></div>
+            <div class="card numero-card"><strong>{{ relatorio.pedidos_em_andamento }}</strong><span class="muted">em andamento</span></div>
+            <div class="card numero-card"><strong>{{ relatorio.dias_com_vendas }}</strong><span class="muted">dia{{ relatorio.dias_com_vendas|pluralize }} com vendas</span></div>
+        </div>
+
+        <div class="acoes-form">
+            <a class="btn" href="{% url 'pedidos:relatorio_exportar' %}?inicio={{ relatorio.inicio|date:'Y-m-d' }}&fim={{ relatorio.fim|date:'Y-m-d' }}">Baixar em Excel (.xlsm)</a>
+        </div>
+
+        {% if relatorio.ranking %}
+        <div class="relatorio-tabelas">
+            <section>
+                <h3>Itens mais pedidos</h3>
+                <div class="tabela-rolagem card">
+                    <table class="tabela-itens tabela-compacta">
+                        <thead><tr><th>#</th><th>Item</th><th>Qtd.</th><th>Valor</th></tr></thead>
+                        <tbody>
+                            {% for item in relatorio.ranking|slice:":10" %}
+                            <tr>
+                                <td data-label="Posição">{{ forloop.counter }}</td>
+                                <td><strong>{{ item.nome }}</strong>{% if not item.no_cardapio %} <span class="tag tag-neutra">fora do cardápio</span>{% endif %}</td>
+                                <td data-label="Quantidade">{{ item.quantidade }}</td>
+                                <td data-label="Valor">R$ {{ item.valor|floatformat:"2g" }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section>
+                <h3>Ganhos por dia</h3>
+                <div class="tabela-rolagem card tabela-altura">
+                    <table class="tabela-itens tabela-compacta">
+                        <thead><tr><th>Dia</th><th>Pedidos</th><th>Ganhos</th></tr></thead>
+                        <tbody>
+                            {% for linha in relatorio.por_dia %}
+                            <tr>
+                                <td data-label="Dia"><strong>{{ linha.dia|date:"d/m/Y" }}</strong></td>
+                                <td data-label="Pedidos">{{ linha.pedidos }}</td>
+                                <td data-label="Ganhos">R$ {{ linha.ganhos|floatformat:"2g" }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+        {% else %}
+        <div class="vazio card">
+            <h3>Sem vendas no período</h3>
+            <p class="muted">Nenhum pedido foi entregue entre {{ relatorio.inicio|date:"d/m/Y" }} e {{ relatorio.fim|date:"d/m/Y" }}.</p>
+        </div>
+        {% endif %}
+    </section>
+    {% endif %}
+</div>
+{% endblock %}

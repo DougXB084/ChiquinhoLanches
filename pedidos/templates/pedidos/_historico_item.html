@@ -1,0 +1,37 @@
+<article class="card historico-item">
+    <header class="historico-topo">
+        <div>
+            <h3><a href="{% url 'pedidos:status' pedido.pk %}">Pedido #{{ pedido.pk }}</a></h3>
+            <p class="muted">{{ pedido.data|date:"d/m/Y \à\s H:i" }}</p>
+        </div>
+        {% include "partials/_status.html" %}
+    </header>
+
+    <p class="historico-aluno">
+        <strong>{{ pedido.usuario.get_full_name|default:pedido.usuario.username }}</strong>
+        <span class="muted">
+            {% if pedido.usuario.perfil.matricula %}Matrícula {{ pedido.usuario.perfil.matricula }}{% endif %}
+            {% if pedido.usuario.perfil.cpf %}· CPF {{ pedido.usuario.perfil.cpf_mascarado }}{% endif %}
+        </span>
+    </p>
+
+    <ul class="historico-itens">
+        {% for item in pedido.itens.all %}
+        <li>
+            <span>{{ item.quantidade }}x {{ item.produto.nome }} <small class="muted">(R$ {{ item.preco|floatformat:2 }} cada)</small></span>
+            <span>R$ {{ item.subtotal|floatformat:2 }}</span>
+        </li>
+        {% endfor %}
+    </ul>
+
+    {% if pedido.observacao %}<p class="kanban-obs">{{ pedido.observacao }}</p>{% endif %}
+
+    {% if pedido.status == "cancelado" %}
+    <p class="pedido-cancelado-nota">
+        {% if pedido.cancelado_pela_cantina %}Cancelado pela cantina{% else %}Pedido cancelado{% endif %}{% if pedido.justificativa_cancelamento %}: {{ pedido.justificativa_cancelamento }}{% endif %}
+        {% if pedido.reembolsado %}<br>Reembolso feito com o cancelamento.{% endif %}
+    </p>
+    {% endif %}
+
+    <p class="pedido-resumo-total">Total <strong>R$ {{ pedido.total|floatformat:2 }}</strong></p>
+</article>

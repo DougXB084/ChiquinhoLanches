@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}Histórico de pedidos — Chiquinho Lanches{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="pagina-topo">
+        <div>
+            <h1>Histórico de pedidos</h1>
+            <p class="muted">{{ titulo_periodo }}</p>
+        </div>
+        <div class="acoes-topo">
+            <a href="{% url 'pedidos:painel' %}" class="btn btn-secondary">Painel</a>
+            <a href="{% url 'pedidos:relatorio' %}" class="btn">Relatórios</a>
+        </div>
+    </div>
+
+    <form method="get" class="card filtros" aria-label="Filtros do histórico">
+        <div class="filtros-grid">
+            {% include "partials/_campo.html" with campo=form.dia %}
+            {% include "partials/_campo.html" with campo=form.aluno %}
+            {% include "partials/_campo.html" with campo=form.valor_min %}
+            {% include "partials/_campo.html" with campo=form.valor_max %}
+            {% include "partials/_campo.html" with campo=form.status %}
+        </div>
+        <div class="acoes-form">
+            <button type="submit" class="btn">Filtrar</button>
+            <a href="{% url 'pedidos:historico' %}" class="btn btn-secondary">Hoje</a>
+            <a href="{% url 'pedidos:historico' %}?dia=" class="btn btn-secondary">Todos os dias</a>
+        </div>
+    </form>
+
+    <div class="resumo-painel">
+        <div class="card numero-card"><strong>{{ resumo.total }}</strong><span class="muted">pedido{{ resumo.total|pluralize }} encontrado{{ resumo.total|pluralize }}</span></div>
+        <div class="card numero-card"><strong>{{ resumo.entregues }}</strong><span class="muted">entregue{{ resumo.entregues|pluralize }} · R$ {{ resumo.valor_entregues|floatformat:"2g" }}</span></div>
+        <div class="card numero-card"><strong>{{ resumo.cancelados }}</strong><span class="muted">cancelado{{ resumo.cancelados|pluralize }}</span></div>
+        <div class="card numero-card"><strong>{{ resumo.em_andamento }}</strong><span class="muted">em andamento</span></div>
+    </div>
+
+    {% if pagina %}
+    <div class="historico-lista">
+        {% for pedido in pagina %}
+            {% include "pedidos/_historico_item.html" %}
+        {% endfor %}
+    </div>
+    {% include "pedidos/_paginacao.html" %}
+    {% else %}
+    <div class="vazio card">
+        <h3>Nenhum pedido encontrado</h3>
+        <p class="muted">{% if form.errors %}Corrija os filtros acima e tente de novo.{% else %}Não há pedidos com esses filtros.{% endif %}</p>
+        <a href="{% url 'pedidos:historico' %}?dia=" class="btn btn-secondary">Ver todos os dias</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
